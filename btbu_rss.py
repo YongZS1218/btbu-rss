@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """北工商网站 -> RSS/Atom 聚合。依赖: pip install requests beautifulsoup4 feedgen lxml pyyaml
-用法: python3 btbu_rss.py   输出 feed.xml(RSS) 与 atom.xml(Atom)，文件名与 workflow 保持一致
+用法: python3 btbu_rss.py   输出 feed.xml(RSS) 与 atom.xml(Atom)
+说明: 所有中文写入前转成 &#xNNNN; 数字实体，使文件全为纯ASCII，
+      彻底规避 GitHub Pages 响应头无 charset 导致的 Inoreader/浏览器乱码。
 """
 import yaml, email.utils, calendar, requests, urllib3
 from urllib.parse import urljoin
@@ -11,8 +13,11 @@ from feedgen.feed import FeedGenerator
 urllib3.disable_warnings()
 
 HDR = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0"}
-# 多源配置：加新站点/学院/新闻网只改 sources.yaml，不碰代码
 CFG = yaml.safe_load(open("sources.yaml", encoding="utf-8"))
+
+def ascii_xml(s):
+    """非ASCII字符转成 &#xNNNN; 数字实体，输出全ASCII，杜绝任何客户端乱码"""
+    return ''.join(c if ord(c) < 128 else f'&#{ord(c):04x};' for c in s)
 
 def fetch(url):
     try:
@@ -48,23 +53,27 @@ def parse_site(site, max_pages=3):
 
 def build_feed():
     fg = FeedGenerator()
-    fg.title("北京工商大学 · 信息聚合")
+    fg.title(ascii_xml("北京工商大学 · 信息聚合"))
     fg.link(href=CFG["home"], rel="alternate")
-    fg.language("zh-CN"); fg.description(CFG["desc"])
-    fg.id(CFG["home"])   #feed 级别的唯一 id
+    fg.language("zh-CN")
+    fg.description(ascii_xml(CFG["desc"]))
+    fg.id(CFG["home"])            # feed 级别唯一 id（Atom 必填）
     seen, n = set(), 0
     for site in CFG["sites"]:
-        for title, link, date in parse_site(site):   # 全局按 link 去重，跨栏目也不重复
+        for title, link, date in parse_site(site):
             if link in seen: continue
             seen.add(link)
             fe = fg.add_entry()
-            fe.title(title); fe.link(href=link); fe.id(link)   # ← 关键：guid/id
-            fe.description(title)
+            fe.title(ascii_xml(title))
+            fe.link(href=link)
+            fe.id(link)           # entry 级别唯一 id（URL，无需转义）
+            fe.description(ascii_xml(title))
             r = to_rfc822(date)
             if r: fe.published(r); fe.updated(r)
             n += 1
     fg.rss_file("feed.xml", pretty=True)     # RSS 2.0
     fg.atom_file("atom.xml", pretty=True)    # Atom 1.0
     print(f"生成完成，共 {n} 条 -> feed.xml / atom.xml")
+
 if __name__ == "__main__":
     build_feed()
