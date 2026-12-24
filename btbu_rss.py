@@ -51,6 +51,7 @@ def build_feed():
     fg.title("北京工商大学 · 信息聚合")
     fg.link(href=CFG["home"], rel="alternate")
     fg.language("zh-CN"); fg.description(CFG["desc"])
+    fg.id(CFG["home"])   #feed 级别的唯一 id
     seen, n = set(), 0
     for site in CFG["sites"]:
         for title, link, date in parse_site(site):   # 全局按 link 去重，跨栏目也不重复
