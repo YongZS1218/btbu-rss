@@ -12,7 +12,9 @@ jobs:
     permissions:
      contents: write
     steps:
-      - uses: actions/checkout@v4          # 拉取仓库代码
+      - uses: actions/checkout@v4 #拉取仓库代码
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 安装 Python
         uses: actions/setup-python@v5
