@@ -79,7 +79,7 @@ def build_feed():
             r = to_rfc822(date)
             if r: fe.published(r); fe.updated(r)
             n += 1
-    fg.rss_file("btbu_jwc_feed.xml", pretty=True)
+    fg.rss_file("btbu_feed.xml", pretty=True)
     print(f"生成完成，共 {n} 条 -> btbu_feed.xml")
 if __name__ == "__main__":
     build_feed()
