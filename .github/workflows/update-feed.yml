@@ -31,6 +31,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add feed.xml atom.xml
+          git add feed.html atom.html
           git commit -m "自动更新订阅源" || echo "无变化，跳过提交"
           git push
