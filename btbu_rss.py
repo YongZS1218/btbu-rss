@@ -135,10 +135,10 @@ def parse_site(site, max_pages=3):
 
 def build_feed(max_pages=3, out_dir="."):
     fg = FeedGenerator()
-    fg.title("北京工商大学 · 信息聚合")
+    fg.title("北京工商大学 · 通知公告聚合")
     fg.link(href=CFG["home"], rel="alternate")
     fg.language("zh-CN")
-    fg.description(CFG.get("desc", "北京工商大学多站点信息聚合"))
+    fg.description(CFG.get("desc", "北京工商大学多站点通知聚合"))
     fg.id(CFG["home"])             # feed 级别的唯一 id
 
     collected, seen = [], set()
