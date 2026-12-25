@@ -125,10 +125,14 @@ def parse_site(site, max_pages=3):
                 if de:
                     date = de.get_text(strip=True)
                 else:
-                    m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", a.get_text(" ", strip=True))
-                    if not m and a.parent:   # 校医院/网信中心：日期 span 在 a 外层
-                        m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", a.parent.get_text(" ", strip=True))
+                    # 先把点分日期统一成横线，再匹配
+                    m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", title.replace(".", "-"))
+                    if not m and a.parent:   # 日期 span 在 a 外层的情况
+                        m = re.search(r"\d{4}-\d{1,2}-\d{1,2}",
+                                      a.parent.get_text(" ", strip=True).replace(".", "-"))
                     date = m.group() if m else ""
+                    # 去掉标题末尾粘连的日期
+                    title = re.sub(r"\s*\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}\s*$", "", title).strip()
                 link = urljoin(cur, a.get("href", ""))  # 基准用列表页 cur，不是 site["base"]（站点根）
                 if title and link:
                     cat = site.get("category")
