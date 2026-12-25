@@ -4,7 +4,7 @@
 用法: python3 btbu_rss.py [--pages N] [--out-dir DIR]
 输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致
 """
-import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging
+import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging, re
 from urllib.parse import urljoin
 from datetime import datetime
 from bs4 import BeautifulSoup
@@ -118,7 +118,11 @@ def parse_site(site, max_pages=3):
                 pe = a.find("p")
                 de = a.find("span", class_="gpArticleDate")
                 title = (pe or a).get_text(" ", strip=True)
-                date = de.get_text(strip=True) if de else ""
+                if de:
+                    date = de.get_text(strip=True)
+                else:
+                    m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", a.get_text(" ", strip=True))
+                    date = m.group() if m else ""
                 link = urljoin(cur, a.get("href", ""))  # 基准用列表页 cur，不是 site["base"]（站点根）
                 if title and link:
                     cat = site.get("category")
