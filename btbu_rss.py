@@ -46,7 +46,10 @@ def fetch(url, warn=True):
             r = requests.get(url, headers=HDR, timeout=15, verify=False)
             if r.status_code == 200:
                 # 关键：别让 requests 用 ISO-8859-1 猜，让它按字节真实编码识别
-                r.encoding = r.apparent_encoding
+                # 优先用页面 meta charset，猜不到再回退 apparent_encoding
+                r.encoding = requests.utils.get_encoding_from_headers(r.headers) or r.apparent_encoding
+                if "utf-8" in (r.text[:1024].lower()):
+                    r.encoding = "utf-8"   # 北工商多数站是 UTF-8，含本页
                 return r.text
             # 4xx/5xx 重试意义不大，直接放弃这一页
             if 400 <= r.status_code < 500:
@@ -63,7 +66,7 @@ def to_rfc822(d):
     """兼容 2026-12-25 / 2026/12/25 / 12-25 等常见写法，解析失败返回 None。"""
     if not d:
         return None
-    d = d.strip().replace("/", "-")
+    d = d.strip().replace("/", "-").replace(".", "-")   # 兼容 2026.11.28 点分
     for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%m-%d"):
         try:
             dt = datetime.strptime(d, fmt)
