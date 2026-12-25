@@ -4,7 +4,8 @@
 > 自动抓取并聚合成标准的 RSS / Atom 订阅源，部署在 GitHub Pages，每 2 小时刷新一次。
 > 同学只需把链接贴进 RSS 阅读器即可订阅，无需逐个网站挨个刷。
 
-**https://yongzs1218.github.io/btbu-rss/**
+**项目主页：[https://yongzs1218.github.io/btbu-rss](https://yongzs1218.github.io/btbu-rss)**
+**GitHub仓库地址：[https://github.com/YongZS1218/btbu-rss](https://github.com/YongZS1218/btbu-rss)**
 
 ---
 
