@@ -136,7 +136,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 
 ## 如何订阅
 
-1. 打开任意 RSS/Atom 阅读器（推荐 Inoreader、Follow、NetNewsWire、Feedly 等）。
+1. 打开任意 RSS/Atom 阅读器（Inoreader、Folo、The Old Reader、NewsBlur | NetNewsWire、FeedMe 等）。
 2. 点“添加订阅 / Add subscription / Add feed”。
 3. 粘贴上表中的链接，确认添加。
 4. 之后有新通知会自动出现在阅读器里；数据每 2 小时刷新一次。
