@@ -4,5 +4,9 @@ sites:
   - {base: https://jwc.btbu.edu.cn/, col: jwtz,      category: 教务处 - 通知公告, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: ypcj/xwdt, category: 教务处 - 迎评促建 - 新闻动态, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: rcpy1/rcpy, category: 教务处 - 人才培养 - 本科培养, list_selector: "ul.block-list li a"}
-
+  - {base: https://jwc.btbu.edu.cn/, col: jwkw/jwkw_xjgl, category: 教务处 - 教学运行 - 学籍管理, list_selector: "ul.block-list li a"}
+  - {base: https://jwc.btbu.edu.cn/, col: jwkw/xkgl, category: 教务处 - 教学运行 - 选课管理, list_selector: "ul.block-list li a"}
+  - {base: https://jwc.btbu.edu.cn/, col: jwkw/ksgl, category: 教务处 - 教学运行 - 考试管理, list_selector: "ul.block-list li a"}
+  - {base: https://jwc.btbu.edu.cn/, col: jwkw/cjgl, category: 教务处 - 教学运行 - 成绩管理, list_selector: "ul.block-list li a"}
+  - {base: https://jwc.btbu.edu.cn/, col: jwkw/bylw, category: 教务处 - 教学运行 - 论文管理, list_selector: "ul.block-list li a"}
   # 加学院/新闻网：换 base 和 col 即可，选择器若不同再单独改 list_selector
