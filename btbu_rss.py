@@ -123,6 +123,8 @@ def parse_site(site, max_pages=3):
                     date = de.get_text(strip=True)
                 else:
                     m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", a.get_text(" ", strip=True))
+                    if not m and a.parent:   # 校医院/网信中心：日期 span 在 a 外层
+                        m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", a.parent.get_text(" ", strip=True))
                     date = m.group() if m else ""
                 link = urljoin(cur, a.get("href", ""))  # 基准用列表页 cur，不是 site["base"]（站点根）
                 if title and link:
