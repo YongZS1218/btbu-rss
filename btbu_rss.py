@@ -17,7 +17,11 @@ CFG = yaml.safe_load(open("sources.yaml", encoding="utf-8"))
 def fetch(url):
     try:
         r = requests.get(url, headers=HDR, timeout=15, verify=False)
-        return r.text if r.status_code == 200 else None
+        if r.status_code != 200:
+            return None
+        # 关键：别让 requests 用 ISO-8859-1 猜，让它按字节真实编码识别
+        r.encoding = r.apparent_encoding
+        return r.text
     except Exception as e:
         print("fetch fail", url, e); return None
 
