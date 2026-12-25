@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """北工商网站 -> RSS/Atom 聚合。依赖: pip install requests beautifulsoup4 feedgen lxml pyyaml
 用法: python3 btbu_rss.py [--pages N] [--out-dir DIR]
-输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致
+输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致；
+另为每个配了 slug 的站点额外生成 <slug>_feed.html / <slug>_atom.html（学院/公共栏目独立订阅源）
 """
 import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging, re
 from urllib.parse import urljoin
@@ -93,7 +94,64 @@ def page_url(site, p):
         return urljoin(site["base"], col + "index.htm")
     pattern = site.get("page_pattern", DEF_PATTERN)
     return urljoin(site["base"], col + pattern.format(p=p))
-    
+
+
+def extract_title(a):
+    """标题节点优先级：div.title(经济/商学院) > h3/h4(语传) > p.gpArticleTitle(gp 系) > p，
+    再回退锚点全文；末尾粘连的日期一并去掉。"""
+    nd = (a.find("div", class_="title") or a.find("h3") or a.find("h4")
+          or a.find("p", class_="gpArticleTitle") or a.find("p"))
+    title = (nd or a).get_text(" ", strip=True)
+    # 去掉标题末尾粘连的日期（YYYY[.-/年]M[.-/月]D日 / 裸 MM-DD），不误伤标题中间的 2026 等
+    title = re.sub(r"[\s\[（(]*\d{4}\s*[年.\-/]\s*\d{1,2}(?:\s*[月.\-/]\s*\d{1,2}\s*日?)?[\s\]）)]*$", "", title)
+    title = re.sub(r"[\s\[（(]*\d{1,2}\s*[.\-/]\s*\d{1,2}[\s\]）)]*$", "", title)
+    return title.strip()
+
+
+def extract_date(a):
+    """统一收口四类日期模板，向后兼容教务处/图书馆/校医院/网信/体育/新闻网。
+    返回 YYYY-MM-DD 或 MM-DD（无年份，交给 to_rfc822 补年份），失败返回空串。"""
+    parent_txt = a.parent.get_text(" ", strip=True) if a.parent else ""
+    # A. month/day 拆分：经济学院 div.day(12.23)+div.month(2026)；新闻网 div.month(2026.11)+div.day(13)
+    day = a.find("div", class_="day") or (a.parent.find("div", class_="day") if a.parent else None)
+    month = a.find("div", class_="month") or (a.parent.find("div", class_="month") if a.parent else None)
+    if day and month:
+        # 注意：合并顺序必须是 month 在前、day 在后——
+        # 校园公告/新闻网是 month="2026.12"+day="24"(年在月块里)，经济学院是 month="2026"+day="12.23"(年在月块里)，
+        # 两者都是"月块含年(月)"，故 month 块数字须排在 day 块前，否则 xygg 会被拼成 2026-24-12
+        toks = re.findall(r"\d+", month.get_text() + " " + day.get_text())
+        year = next((t for t in toks if len(t) == 4), None)
+        rest = [t for t in toks if len(t) != 4]           # 余下即 月、日
+        if year and len(rest) >= 2:
+            return f"{int(year):04d}-{int(rest[0]):02d}-{int(rest[1]):02d}"
+    txt = a.get_text(" ", strip=True) + " " + parent_txt
+    # B. 中文年月日：商学院 2026年12月24日
+    m = re.search(r"(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日", txt)
+    if m:
+        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    # C. gpArticleDate 节点（教务/多数学院/食品），文本里再抽日期
+    de = a.find(class_="gpArticleDate") or (a.parent.find(class_="gpArticleDate") if a.parent else None)
+    if de:
+        s = re.sub(r"[.\s]", "-", de.get_text(strip=True)).strip("-")
+        mm = re.search(r"\d{4}-\d{1,2}-\d{1,2}", s)
+        if mm:
+            return mm.group()
+        mm = re.search(r"\d{1,2}-\d{1,2}", s)
+        if mm:
+            return mm.group()
+    # D. 无年份 rightDate：法学 span.rightDate="12/15" -> MM-DD
+    rd = a.find("span", class_="rightDate") or (a.parent.find("span", class_="rightDate") if a.parent else None)
+    if rd:
+        mm = re.search(r"(\d{1,2})[.\-/](\d{1,2})", rd.get_text())
+        if mm:
+            return f"{int(mm.group(1)):02d}-{int(mm.group(2)):02d}"
+    # E. 通用 年月日：马院 [2026-12-16]、语传、其余散站
+    m = re.search(r"(\d{4})[年.\-/]\s*(\d{1,2})[月.\-/]\s*(\d{1,2})", txt)
+    if m:
+        return f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    return ""
+
+
 # 选择器兜底链：站点自带 list_selector 优先，命中为空再依次试通用写法
 FALLBACK_SELECTORS = ["ul.block-list li a", "ul.gp-article-list li a",
                       "div.news_list li a", ".list-item a", "ul.list li a"]
@@ -119,20 +177,8 @@ def parse_site(site, max_pages=3):
             if not anchors:
                 continue
             for a in anchors:
-                pe = a.find("p")
-                de = a.find("span", class_="gpArticleDate")
-                title = (pe or a).get_text(" ", strip=True)
-                if de:
-                    date = de.get_text(strip=True)
-                else:
-                    # 先把点分日期统一成横线，再匹配
-                    m = re.search(r"\d{4}-\d{1,2}-\d{1,2}", title.replace(".", "-"))
-                    if not m and a.parent:   # 日期 span 在 a 外层的情况
-                        m = re.search(r"\d{4}-\d{1,2}-\d{1,2}",
-                                      a.parent.get_text(" ", strip=True).replace(".", "-"))
-                    date = m.group() if m else ""
-                    # 去掉标题末尾粘连的日期
-                    title = re.sub(r"\s*\d{4}[.\-/]\d{1,2}[.\-/]\d{1,2}\s*$", "", title).strip()
+                title = extract_title(a)
+                date = extract_date(a)
                 link = urljoin(cur, a.get("href", ""))  # 基准用列表页 cur，不是 site["base"]（站点根）
                 if title and link:
                     cat = site.get("category")
@@ -147,24 +193,53 @@ def parse_site(site, max_pages=3):
         time.sleep(REQ_DELAY)
     return items
 
-def build_feed(max_pages=3, out_dir="."):
+
+def _make_feedgen(title):
     fg = FeedGenerator()
-    fg.title("北京工商大学 · 通知公告聚合")
+    fg.title(title)
     fg.link(href=CFG["home"], rel="alternate")
     fg.language("zh-CN")
-    fg.description(CFG.get("desc", "北京工商大学多站点通知聚合"))
     fg.id(CFG["home"])             # feed 级别的唯一 id
+    return fg
+
+
+def _fill_entries(fg, items):
+    """把 (title, link, date) 列表写入 fg，并按日期倒序（无日期排最后）。"""
+    items = sorted(items, key=lambda x: x[2] or "", reverse=True)
+    for title, link, date in items:
+        fe = fg.add_entry()
+        fe.title(title)
+        fe.link(href=link)
+        fe.id(link)                # ← 关键：guid/id
+        fe.description(title)
+        r = to_rfc822(date)
+        if r:
+            fe.published(r)
+            fe.updated(r)
+
+
+def build_feed(max_pages=3, out_dir="."):
+    fg = _make_feedgen("北京工商大学 · 通知公告聚合")
+    fg.description(CFG.get("desc", "北京工商大学多站点通知聚合"))
 
     collected, seen = [], set()
+    # 每个配了 slug 的站点单独攒一份 (display_title, [(t,l,d)]) -> 产出 <slug>_feed.html / <slug>_atom.html
+    groups = {}
     for site in CFG["sites"]:
+        slug = site.get("slug")
+        gitems = []
         try:
-            for title, link, date in parse_site(site, max_pages):
+            mp = site.get("max_pages", max_pages)   # 站点级覆盖：学院配 max_pages:1 只抓一页
+            for title, link, date in parse_site(site, mp):
                 if link in seen:   # 全局按 link 去重，跨栏目也不重复
                     continue
                 seen.add(link)
                 collected.append((title, link, date))
+                gitems.append((title, link, date))
         except Exception as e:
             log.error("site error %s %s", site.get("base"), e)   # 单站失败不影响整体
+        if slug:
+            groups[slug] = (site.get("category") or slug, gitems)
 
     # 按日期倒序（无日期的排最后），让订阅端优先看到最新内容
     collected.sort(key=lambda x: x[2] or "", reverse=True)
@@ -186,7 +261,18 @@ def build_feed(max_pages=3, out_dir="."):
     atom_path = os.path.join(out_dir, "atom.html")
     fg.rss_file(rss_path, pretty=True)     # RSS 2.0
     fg.atom_file(atom_path, pretty=True)   # Atom 1.0
-    log.info("生成完成，共 %d 条 -> %s / %s", len(collected), rss_path, atom_path)
+    log.info("综合源完成，共 %d 条 -> %s / %s", len(collected), rss_path, atom_path)
+
+    # 独立订阅源：<slug>_feed.html / <slug>_atom.html（如 caai_feed.html）
+    n_group = 0
+    for slug, (disp, items) in groups.items():
+        gfg = _make_feedgen("北京工商大学 · " + disp)
+        gfg.description(disp + " 通知自动聚合")
+        _fill_entries(gfg, items)
+        gfg.rss_file(os.path.join(out_dir, slug + "_feed.html"), pretty=True)
+        gfg.atom_file(os.path.join(out_dir, slug + "_atom.html"), pretty=True)
+        n_group += 1
+    log.info("独立订阅源完成，共 %d 个（每个 _feed/_atom 两份）", n_group)
 
 
 if __name__ == "__main__":
