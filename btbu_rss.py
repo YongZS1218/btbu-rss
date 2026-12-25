@@ -37,7 +37,7 @@ MAX_RETRY = int(CFG.get("retry", 3))
 DEF_PATTERN = CFG.get("page_pattern", "index{p}.htm")
 
 
-def fetch(url):
+def fetch(url, warn=True):
     """带重试与退避的抓取；失败返回 None，不抛异常中断整个流程。"""
     for attempt in range(1, MAX_RETRY + 1):
         try:
@@ -50,7 +50,8 @@ def fetch(url):
                 return r.text
             # 4xx/5xx 重试意义不大，直接放弃这一页
             if 400 <= r.status_code < 500:
-                log.warning("fetch http %s %s", r.status_code, url)
+                # 翻页到底的 404 属正常，不当作警告
+                (log.warning if warn else log.info)("fetch http %s %s", r.status_code, url)
                 return None
         except Exception as e:
             log.warning("fetch fail(%s/%s) %s %s", attempt, MAX_RETRY, url, e)
@@ -101,7 +102,7 @@ def parse_site(site, max_pages=3):
     used_sel = None
     for p in range(max_pages):
         cur = page_url(site, p)  # 列表页完整URL，带 /col/ 目录
-        html = fetch(cur)
+        html = fetch(cur, warn=(p == 0))   # 首页失败才 warning，翻页到底只是 info
         if html is None:
             # 第一页就失败直接跳过该站点；后续页失败说明翻页到底，正常退出
             if p == 0:
