@@ -22,6 +22,8 @@ CFG = yaml.safe_load(open(CFG_PATH, encoding="utf-8"))
 # 礼貌抓取：请求间隔 + 失败重试（指数退避），避免给对方服务器压力
 REQ_DELAY = float(CFG.get("delay", 1.0))
 MAX_RETRY = int(CFG.get("retry", 3))
+# 全局默认翻页模板：教务处系用 index1.htm（无下划线），可被每个站点 page_pattern 覆盖
+DEF_PATTERN = CFG.get("page_pattern", "index{p}.htm")
 
 
 def fetch(url):
@@ -65,36 +67,55 @@ def page_url(site, p):
     col = site["col"].rstrip("/") + "/"
     if p == 0:
         return urljoin(site["base"], col + "index.htm")
-    pattern = site.get("page_pattern", "index_{p}.htm")
+    pattern = site.get("page_pattern", DEF_PATTERN)
     return urljoin(site["base"], col + pattern.format(p=p))
-
+    
+# 选择器兜底链：站点自带 list_selector 优先，命中为空再依次试通用写法
+FALLBACK_SELECTORS = ["ul.block-list li a", "ul.gp-article-list li a",
+                      "div.news_list li a", ".list-item a", "ul.list li a"]
 
 def parse_site(site, max_pages=3):
     items = []
+    sel_main = site.get("list_selector")
+    sels = [sel_main] + [s for s in FALLBACK_SELECTORS if s != sel_main] if sel_main else list(FALLBACK_SELECTORS)
+    used_sel = None
+    tried_alt = False
     for p in range(max_pages):
-        cur = page_url(site, p)          # 列表页完整URL，带 /col/ 目录
+        cur = page_url(site, p)  # 列表页完整URL，带 /col/ 目录
         html = fetch(cur)
-        if not html:
+        if html is None and p > 0 and not tried_alt:
+            alt = urljoin(site["base"], site["col"].rstrip("/") + "/" + f"index_{p}.htm")
+            html = fetch(alt)
+            if html:
+                cur = alt
+        if html is None:
             break
         soup = BeautifulSoup(html, "html.parser")
         added = 0
-        for a in soup.select(site["list_selector"]):
-            pe = a.find("p")
-            de = a.find("span", class_="gpArticleDate")
-            title = (pe or a).get_text(" ", strip=True)
-            date = de.get_text(strip=True) if de else ""
-            # ★ 关键改动：base 用 cur（列表页），不是 site["base"]（站点根）
-            link = urljoin(cur, a.get("href", ""))
-            if title and link:
-                cat = site.get("category")
-                label = f"[{cat}] {title}" if cat else title
-                items.append((label, link, date))
-                added += 1
+        loop_sels = sels if (p == 0 or not used_sel) else [used_sel]
+        for sel in loop_sels:
+            anchors = soup.select(sel)
+            if not anchors:
+                continue
+            for a in anchors:
+                pe = a.find("p")
+                de = a.find("span", class_="gpArticleDate")
+                title = (pe or a).get_text(" ", strip=True)
+                date = de.get_text(strip=True) if de else ""
+                link = urljoin(cur, a.get("href", ""))  # 基准用列表页 cur，不是 site["base"]（站点根）
+                if title and link:
+                    cat = site.get("category")
+                    label = f"[{cat}] {title}" if cat else title
+                    items.append((label, link, date))
+                    added += 1
+            if added:
+                used_sel = sel
+                break
         if added == 0:
             break
+        tried_alt = True
         time.sleep(REQ_DELAY)
     return items
-
 
 def build_feed(max_pages=3, out_dir="."):
     fg = FeedGenerator()
