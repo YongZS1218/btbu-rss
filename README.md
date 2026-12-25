@@ -5,6 +5,7 @@
 > 同学只需把链接贴进 RSS 阅读器即可订阅，无需逐个网站挨个刷。
 
 **项目主页：[https://yongzs1218.github.io/btbu-rss](https://yongzs1218.github.io/btbu-rss)**
+
 **GitHub仓库地址：[https://github.com/YongZS1218/btbu-rss](https://github.com/YongZS1218/btbu-rss)**
 
 ---
