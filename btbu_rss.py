@@ -4,7 +4,7 @@
 用法: python3 btbu_rss.py [--pages N] [--out-dir DIR]
 输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致
 """
-import argparse, os, sys, time, email.utils, calendar, requests, urllib3
+import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging
 from urllib.parse import urljoin
 from datetime import datetime
 from bs4 import BeautifulSoup
@@ -13,6 +13,17 @@ from feedgen.feed import FeedGenerator
 import yaml
 
 urllib3.disable_warnings()
+
+# 日志配置：同时输出到控制台和文件，方便定时任务排查问题
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler("btbu_rss.log", encoding="utf-8")
+    ]
+)
+log = logging.getLogger(__name__)
 
 HDR = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0"}
 CFG_PATH = os.environ.get("BTBU_CFG", "sources.yaml")
@@ -30,6 +41,8 @@ def fetch(url):
     """带重试与退避的抓取；失败返回 None，不抛异常中断整个流程。"""
     for attempt in range(1, MAX_RETRY + 1):
         try:
+            # 注意：部分校内站证书链不完整，verify=False 是临时方案
+            # 生产环境建议配置 REQUESTS_CA_BUNDLE 指向正确证书
             r = requests.get(url, headers=HDR, timeout=15, verify=False)
             if r.status_code == 200:
                 # 关键：别让 requests 用 ISO-8859-1 猜，让它按字节真实编码识别
@@ -37,10 +50,10 @@ def fetch(url):
                 return r.text
             # 4xx/5xx 重试意义不大，直接放弃这一页
             if 400 <= r.status_code < 500:
-                print("fetch http", r.status_code, url)
+                log.warning("fetch http %s %s", r.status_code, url)
                 return None
         except Exception as e:
-            print(f"fetch fail({attempt}/{MAX_RETRY})", url, e)
+            log.warning("fetch fail(%s/%s) %s %s", attempt, MAX_RETRY, url, e)
         time.sleep(REQ_DELAY * attempt)
     return None
 
@@ -53,8 +66,14 @@ def to_rfc822(d):
     for fmt in ("%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%m-%d"):
         try:
             dt = datetime.strptime(d, fmt)
-            if fmt == "%m-%d":          # 无年份时补当前年
-                dt = dt.replace(year=datetime.now().year)
+            if fmt == "%m-%d":
+                # 无年份时补当前年；若月份明显大于当前月（如抓到 12-31 而现在是 1 月），
+                # 说明是去年的日期，年份减 1
+                now = datetime.now()
+                if dt.month > now.month or (dt.month == now.month and dt.day > now.day):
+                    dt = dt.replace(year=now.year - 1)
+                else:
+                    dt = dt.replace(year=now.year)
             return email.utils.formatdate(calendar.timegm(dt.timetuple()), usegmt=True)
         except ValueError:
             continue
@@ -63,7 +82,8 @@ def to_rfc822(d):
 
 def page_url(site, p):
     """分页文件名可配置：默认 index.htm / index_1.htm，
-    部分站点用 index_2.htm 起始或 ?page= 参数，在 yaml 里写 page_pattern 即可。"""
+    部分站点用 index_2.htm 起始或 ?page= 参数，在 yaml 里写 page_pattern 即可。
+    所有分页逻辑统一收口到这里，parse_site 不再自行拼接。"""
     col = site["col"].rstrip("/") + "/"
     if p == 0:
         return urljoin(site["base"], col + "index.htm")
@@ -79,16 +99,13 @@ def parse_site(site, max_pages=3):
     sel_main = site.get("list_selector")
     sels = [sel_main] + [s for s in FALLBACK_SELECTORS if s != sel_main] if sel_main else list(FALLBACK_SELECTORS)
     used_sel = None
-    tried_alt = False
     for p in range(max_pages):
         cur = page_url(site, p)  # 列表页完整URL，带 /col/ 目录
         html = fetch(cur)
-        if html is None and p > 0 and not tried_alt:
-            alt = urljoin(site["base"], site["col"].rstrip("/") + "/" + f"index_{p}.htm")
-            html = fetch(alt)
-            if html:
-                cur = alt
         if html is None:
+            # 第一页就失败直接跳过该站点；后续页失败说明翻页到底，正常退出
+            if p == 0:
+                log.warning("站点首页抓取失败，跳过: %s", cur)
             break
         soup = BeautifulSoup(html, "html.parser")
         added = 0
@@ -113,7 +130,6 @@ def parse_site(site, max_pages=3):
                 break
         if added == 0:
             break
-        tried_alt = True
         time.sleep(REQ_DELAY)
     return items
 
@@ -134,7 +150,7 @@ def build_feed(max_pages=3, out_dir="."):
                 seen.add(link)
                 collected.append((title, link, date))
         except Exception as e:
-            print("site error", site.get("base"), e)   # 单站失败不影响整体
+            log.error("site error %s %s", site.get("base"), e)   # 单站失败不影响整体
 
     # 按日期倒序（无日期的排最后），让订阅端优先看到最新内容
     collected.sort(key=lambda x: x[2] or "", reverse=True)
@@ -150,11 +166,13 @@ def build_feed(max_pages=3, out_dir="."):
             fe.published(r)
             fe.updated(r)
 
+    # 输出 .html 后缀：GitHub Pages 对 .xml 的 UTF-8 支持不佳，
+    # 用 .html 可确保浏览器正确渲染，同时 RSS 阅读器也能正常解析
     rss_path = os.path.join(out_dir, "feed.html")
     atom_path = os.path.join(out_dir, "atom.html")
     fg.rss_file(rss_path, pretty=True)     # RSS 2.0
     fg.atom_file(atom_path, pretty=True)   # Atom 1.0
-    print(f"生成完成，共 {len(collected)} 条 -> {rss_path} / {atom_path}")
+    log.info("生成完成，共 %d 条 -> %s / %s", len(collected), rss_path, atom_path)
 
 
 if __name__ == "__main__":
@@ -165,5 +183,5 @@ if __name__ == "__main__":
     try:
         build_feed(args.pages, args.out_dir)
     except Exception as e:
-        print("fatal:", e)
+        log.fatal("fatal: %s", e)
         sys.exit(1)
