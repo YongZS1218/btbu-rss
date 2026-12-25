@@ -70,10 +70,10 @@ def page_url(site, p):
 
 
 def parse_site(site, max_pages=3):
-    base = site["base"]
     items = []
     for p in range(max_pages):
-        html = fetch(page_url(site, p))
+        cur = page_url(site, p)          # 列表页完整URL，带 /col/ 目录
+        html = fetch(cur)
         if not html:
             break
         soup = BeautifulSoup(html, "html.parser")
@@ -83,16 +83,16 @@ def parse_site(site, max_pages=3):
             de = a.find("span", class_="gpArticleDate")
             title = (pe or a).get_text(" ", strip=True)
             date = de.get_text(strip=True) if de else ""
-            link = urljoin(base, a.get("href", ""))
+            # ★ 关键改动：base 用 cur（列表页），不是 site["base"]（站点根）
+            link = urljoin(cur, a.get("href", ""))
             if title and link:
-                # category 可选，缺省时不加分类前缀
                 cat = site.get("category")
                 label = f"[{cat}] {title}" if cat else title
                 items.append((label, link, date))
                 added += 1
         if added == 0:
             break
-        time.sleep(REQ_DELAY)      # 翻页之间限速
+        time.sleep(REQ_DELAY)
     return items
 
 
