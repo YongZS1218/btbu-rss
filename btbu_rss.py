@@ -3,7 +3,8 @@
 """北工商网站 -> RSS/Atom 聚合。依赖: pip install requests beautifulsoup4 feedgen lxml pyyaml
 用法: python3 btbu_rss.py [--pages N] [--out-dir DIR]
 输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致；
-另为每个配了 slug 的站点额外生成 <slug>_feed.html / <slug>_atom.html（学院/公共栏目独立订阅源）
+综合 feed.html/atom.html 只放公共通知（教务处/图书馆等）；
+各学院（标 college: true）不进综合，仅单独生成 <slug>_feed.html / <slug>_atom.html
 """
 import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging, re
 from urllib.parse import urljoin
@@ -227,6 +228,7 @@ def build_feed(max_pages=3, out_dir="."):
     groups = {}
     for site in CFG["sites"]:
         slug = site.get("slug")
+        is_college = bool(site.get("college"))   # college: true 的站点=学院，不进综合、只出独立源
         gitems = []
         try:
             mp = site.get("max_pages", max_pages)   # 站点级覆盖：学院配 max_pages:1 只抓一页
@@ -234,11 +236,12 @@ def build_feed(max_pages=3, out_dir="."):
                 if link in seen:   # 全局按 link 去重，跨栏目也不重复
                     continue
                 seen.add(link)
-                collected.append((title, link, date))
                 gitems.append((title, link, date))
+                if not is_college:   # 学院通知不进综合 feed.html/atom.html，综合只放公共通知
+                    collected.append((title, link, date))
         except Exception as e:
             log.error("site error %s %s", site.get("base"), e)   # 单站失败不影响整体
-        if slug:
+        if slug and is_college:      # 公共栏目不再单独生成订阅源，只有学院出独立源
             groups[slug] = (site.get("category") or slug, gitems)
 
     # 按日期倒序（无日期的排最后），让订阅端优先看到最新内容
