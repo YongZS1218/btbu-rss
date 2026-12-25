@@ -9,4 +9,6 @@ sites:
   - {base: https://jwc.btbu.edu.cn/, col: jwkw/ksgl, category: 教务处 - 教学运行 - 考试管理, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: jwkw/cjgl, category: 教务处 - 教学运行 - 成绩管理, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: jwkw/bylw, category: 教务处 - 教学运行 - 论文管理, list_selector: "ul.block-list li a"}
+  - {base: https://lib.btbu.edu.cn/, col: zygg, category: 图书馆 - 通知公告, list_selector: "ul.noticUl2 li a"}
+  - {base: https://lib.btbu.edu.cn/, col: zysd, category: 图书馆 - 资源速递, list_selector: "ul.noticUl2 li a"}
   # 加学院/新闻网：换 base 和 col 即可，选择器若不同再单独改 list_selector
