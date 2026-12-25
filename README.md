@@ -124,7 +124,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 | 商学院 | `sxy` | `https://yongzs1218.github.io/btbu-rss/sxy_feed.html` | `https://yongzs1218.github.io/btbu-rss/sxy_atom.html` |
 | 食品与健康学院（食品） | `spxy` | `https://yongzs1218.github.io/btbu-rss/spxy_feed.html` | `https://yongzs1218.github.io/btbu-rss/spxy_atom.html` |
 | 轻工科学与工程学院（轻工） | `slise` | `https://yongzs1218.github.io/btbu-rss/slise_feed.html` | `https://yongzs1218.github.io/btbu-rss/slise_atom.html` |
-| 新材料学院 | `samft` | `https://yongzs1218.github.io/btbu-rss/samft_feed.html` | `https://yongzs1218.github.io/btbu-rss/samft_atom.html` |
+| 新材料与未来技术学院（新材料） | `samft` | `https://yongzs1218.github.io/btbu-rss/samft_feed.html` | `https://yongzs1218.github.io/btbu-rss/samft_atom.html` |
 | 法学院 | `law` | `https://yongzs1218.github.io/btbu-rss/law_feed.html` | `https://yongzs1218.github.io/btbu-rss/law_atom.html` |
 | 马克思主义学院（马院） | `marxism` | `https://yongzs1218.github.io/btbu-rss/marxism_feed.html` | `https://yongzs1218.github.io/btbu-rss/marxism_atom.html` |
 
