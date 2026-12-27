@@ -50,7 +50,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 
 本项目对每个源**同时输出 RSS 和 Atom 两种格式**，你在阅读器里任选其一即可（通常效果一致）。
 
-**订阅方式**：把下面「订阅源链接一览」里的链接复制进 RSS 阅读器（如 Inoreader、Follow、NetNewsWire、Feedly）的
+**订阅方式**：把下面「订阅源链接一览」里的链接复制进 RSS 阅读器（如 Inoreader、Folo、NetNewsWire、Feeder）的
 “添加订阅 / Add feed”输入框即可。
 
 > **为什么订阅文件是 `.html` 而不是 `.xml`？**
@@ -138,7 +138,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 
 ## 如何订阅
 
-1. 打开任意 RSS/Atom 阅读器（Inoreader、Folo、The Old Reader、NewsBlur｜NetNewsWire、FeedMe 等）。
+1. 打开任意 RSS/Atom 阅读器（Inoreader、Folo、The Old Reader、NewsBlur｜NetNewsWire、FeedMe、Feeder 等）。
 2. 点“添加订阅 / Add subscription / Add feed”。
 3. 粘贴上表中的链接，确认添加。
 4. 之后有新通知会自动出现在阅读器里；数据每 12 小时刷新一次。
