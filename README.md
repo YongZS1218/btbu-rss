@@ -1,7 +1,7 @@
 # 北工商 通知公告聚合 RSS / Atom（btbu-rss）
 
 > 把北京工商大学各处（教务处、图书馆、各学院、校园公告等）分散在不同网站的通知公告，
-> 自动抓取并聚合成标准的 RSS / Atom 订阅源，部署在 GitHub Pages，每 2 小时刷新一次。
+> 自动抓取并聚合成标准的 RSS / Atom 订阅源，部署在 GitHub Pages，每 12 小时刷新一次。
 > 同学只需把链接贴进 RSS 阅读器即可订阅，无需逐个网站挨个刷。
 
 **项目主页：[https://yongzs1218.github.io/btbu-rss](https://yongzs1218.github.io/btbu-rss)**
@@ -65,7 +65,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 ```
 各学院/部门官网 --爬取--> btbu_rss.py 清洗(标题/日期/翻页) --生成--> feed.html / *_atom.html
         ^                                                              |
-        | 每 2 小时自动触发一次                                        v
+        | 每 12 小时自动触发一次                                        v
    GitHub Actions(cron) ---------- git push ----------> GitHub Pages(对外提供订阅)
 ```
 
@@ -141,7 +141,7 @@ RSS 和 Atom 都是 **“网站内容订阅”的 XML 标准格式**：网站把
 1. 打开任意 RSS/Atom 阅读器（Inoreader、Folo、The Old Reader、NewsBlur｜NetNewsWire、FeedMe 等）。
 2. 点“添加订阅 / Add subscription / Add feed”。
 3. 粘贴上表中的链接，确认添加。
-4. 之后有新通知会自动出现在阅读器里；数据每 2 小时刷新一次。
+4. 之后有新通知会自动出现在阅读器里；数据每 12 小时刷新一次。
 
 ---
 
@@ -194,7 +194,7 @@ btbu-rss/
 |-- <slug>_feed.html      # 各学院独立源（RSS）
 |-- <slug>_atom.html      # 各学院独立源（Atom）
 |-- .github/workflows/
-    |-- update-feed.yml   # GitHub Actions：每 2 小时抓取并推送
+    |-- update-feed.yml   # GitHub Actions：每 12 小时抓取并推送
 ```
 
 ---
