@@ -3,7 +3,7 @@
 """北工商网站 -> RSS/Atom 聚合。依赖: pip install requests beautifulsoup4 feedgen lxml pyyaml
 用法: python3 btbu_rss.py [--pages N] [--out-dir DIR]
 输出 feed.html(RSS 2.0) 与 atom.html(Atom 1.0)，文件名与 workflow 保持一致；
-综合 feed.html/atom.html 只放公共通知（教务处/图书馆等）；
+综合 feed.html/atom.html 只放公共通知（教务处/图书馆等），且综合/公共每个栏目只抓第一页、不翻页；
 各学院（标 college: true）不进综合，仅单独生成 <slug>_feed.html / <slug>_atom.html
 """
 import argparse, os, sys, time, email.utils, calendar, requests, urllib3, logging, re
@@ -157,7 +157,7 @@ def extract_date(a):
 FALLBACK_SELECTORS = ["ul.block-list li a", "ul.gp-article-list li a",
                       "div.news_list li a", ".list-item a", "ul.list li a"]
 
-def parse_site(site, max_pages=3):
+def parse_site(site, max_pages=1):
     items = []
     sel_main = site.get("list_selector")
     sels = [sel_main] + [s for s in FALLBACK_SELECTORS if s != sel_main] if sel_main else list(FALLBACK_SELECTORS)
@@ -213,13 +213,14 @@ def _fill_entries(fg, items):
         fe.link(href=link)
         fe.id(link)                # ← 关键：guid/id
         fe.description(title)
+        fe.content(title)          # Atom 需要 content；部分 feedgen 版本缺 content 时 atom_file 会报错
         r = to_rfc822(date)
         if r:
             fe.published(r)
             fe.updated(r)
 
 
-def build_feed(max_pages=3, out_dir="."):
+def build_feed(max_pages=1, out_dir="."):
     fg = _make_feedgen("北京工商大学 · 通知公告聚合")
     fg.description(CFG.get("desc", "北京工商大学多站点通知聚合"))
 
@@ -253,6 +254,7 @@ def build_feed(max_pages=3, out_dir="."):
         fe.link(href=link)
         fe.id(link)                # ← 关键：guid/id
         fe.description(title)
+        fe.content(title)          # Atom 需要 content；部分 feedgen 版本缺 content 时 atom_file 会报错
         r = to_rfc822(date)
         if r:
             fe.published(r)
@@ -269,7 +271,7 @@ def build_feed(max_pages=3, out_dir="."):
     # 独立订阅源：<slug>_feed.html / <slug>_atom.html（如 caai_feed.html）
     n_group = 0
     for slug, (disp, items) in groups.items():
-        gfg = _make_feedgen("北京工商大学 · " + disp)
+        gfg = _make_feedgen("北工商 · " + disp)
         gfg.description(disp + " 通知自动聚合")
         _fill_entries(gfg, items)
         gfg.rss_file(os.path.join(out_dir, slug + "_feed.html"), pretty=True)
@@ -280,7 +282,7 @@ def build_feed(max_pages=3, out_dir="."):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="北工商网站 RSS/Atom 聚合")
-    ap.add_argument("--pages", type=int, default=3, help="每个栏目最多抓取页数")
+    ap.add_argument("--pages", type=int, default=1, help="每个栏目最多抓取页数（默认 1：综合/公共只抓第一页，不翻页）")
     ap.add_argument("--out-dir", default=".", help="输出目录")
     args = ap.parse_args()
     try:
