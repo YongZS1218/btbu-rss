@@ -2,7 +2,7 @@ name: 自动更新北工商RSS
     
 on:
   schedule:
-    - cron: '0 */2 * * *'      # 每2小时跑一次
+    - cron: '0 */12 * * *'      # 每12小时跑一次
       timezone: Asia/Shanghai
   workflow_dispatch:            # 额外加个"手动运行"按钮，方便测试
     
