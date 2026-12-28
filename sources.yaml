@@ -17,7 +17,7 @@ sites:
   - {base: https://www.btbu.edu.cn/, col: xygg, category: 北工商 - 校园公告, list_selector: "a:has(div.time_box)"}
   - {base: https://sports.btbu.edu.cn/, col: tzgg, category: 体育部 - 通知公告, list_selector: "a.gpTextArea"}
   - {base: https://www.btbu.edu.cn/, col: xmt, category: 北工商 - 微信·抖音, list_selector: 'a[href*="mp.weixin.qq.com"], a[href*="v.douyin.com"]'}
-  - {base: https://xsc.btbu.edu.cn/,   col: xxtz,   category: 学生工作部 - 通知公告, list_selector: "ul.CCMUlist01 li a[href$='.htm']"}
+  - {base: https://xsc.btbu.edu.cn/,   col: xxtz,   category: 学生处 - 通知公告, list_selector: "ul.CCMUlist01 li a[href$='.htm']"}
   - {base: https://xlzx.btbu.edu.cn/, col: tzgg,   category: 心理中心 - 通知公告,   list_selector: "div.xlarticlelist li a[href$='.htm']"}
   - {base: https://xlzx.btbu.edu.cn/, col: xwdt,   category: 心理中心 - 新闻动态,   list_selector: "div.xlarticlelist li a[href$='.htm']"}
 
