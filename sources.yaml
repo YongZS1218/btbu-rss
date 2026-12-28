@@ -3,7 +3,7 @@ desc: 北工商通知公告 自动聚合
 sites:
   # —— 公共栏目（教务处/图书馆等；统一聚合进综合 feed.html/atom.html，不再单独生成订阅源）——
   - {base: https://jwc.btbu.edu.cn/, col: jwtz,    category: 教务处 - 通知公告, list_selector: "ul.block-list li a"}
-  - {base: https://jwc.btbu.edu.cn/, col: ypcj/xwdt,    category: 教务处 - 迎评促建 - 新闻动态, list_selector: "ul.block-list li a"}
+  - {base: https://jwc.btbu.edu.cn/, col: jxzl/jxjc,    category: 教务处 - 质量保障 - 教学检查, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: rcpy1/rcpy,   category: 教务处 - 人才培养 - 本科培养, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: jwkw/jwkw_xjgl, category: 教务处 - 教学运行 - 学籍管理, list_selector: "ul.block-list li a"}
   - {base: https://jwc.btbu.edu.cn/, col: jwkw/xkgl,    category: 教务处 - 教学运行 - 选课管理, list_selector: "ul.block-list li a"}
@@ -19,6 +19,7 @@ sites:
   - {base: https://www.btbu.edu.cn/, col: xmt, category: 北工商 - 微信·抖音, list_selector: 'a[href*="mp.weixin.qq.com"], a[href*="v.douyin.com"]'}
   - {base: https://xsc.btbu.edu.cn/,   col: xxtz,   category: 学生工作部 - 通知公告, list_selector: "ul.CCMUlist01 li a[href$='.htm']"}
   - {base: https://xlzx.btbu.edu.cn/, col: tzgg,   category: 心理中心 - 通知公告,   list_selector: "div.xlarticlelist li a[href$='.htm']"}
+  - {base: https://xlzx.btbu.edu.cn/, col: xwdt,   category: 心理中心 - 新闻动态,   list_selector: "div.xlarticlelist li a[href$='.htm']"}
 
   # —— 各学院通知公告（标 college: true：不进综合源，仅单独生成 <slug>_feed.html；max_pages: 1 只抓一页）——
   - {base: https://caai.btbu.edu.cn/,  col: tzgg,     slug: caai, college: true,    category: 计智学院, list_selector: "a:has(.gpArticleDate)", max_pages: 1}
